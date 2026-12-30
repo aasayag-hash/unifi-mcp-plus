@@ -493,3 +493,12 @@ async def test_site_manager_tools_answer_without_a_key(monkeypatch):
     result = await server.call_tool("sitemanager_list_hosts", {})
     content = getattr(result, "structured_content", None) or json.loads(result.content[0].text)
     assert not content["success"] and "UNIFI_SITEMANAGER_API_KEY" in content["error"]
+
+
+@pytest.mark.parametrize("schemas", [False, True])
+def test_the_index_only_names_run_tools_this_server_has(schemas):
+    from unifi_network_mcp.tool_index import get_tool_index
+
+    index = {tool["name"]: tool.get("run_with") for tool in get_tool_index(include_schemas=schemas)["tools"]}
+    assert index["sitemanager_list_hosts"] == "unifi_read"
+    assert set(index.values()) <= {None, "unifi_read", "unifi_change", "unifi_disrupt"}

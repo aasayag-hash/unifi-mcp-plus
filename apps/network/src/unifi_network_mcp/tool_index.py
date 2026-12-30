@@ -22,7 +22,12 @@ def get_tool_index(**kwargs):
         registration_mode = "lazy"
 
     manifest_path = Path(__file__).parent / "tools_manifest.json"
-    return _get_tool_index(registration_mode=registration_mode, manifest_path=manifest_path, **kwargs)
+    index = _get_tool_index(registration_mode=registration_mode, manifest_path=manifest_path, **kwargs)
+    # unifi-mcp-plus: the sitemanager_* tools are served here too, and run through this server's unifi_* tools.
+    for tool in index["tools"]:
+        if str(tool.get("run_with", "")).startswith("sitemanager_"):
+            tool["run_with"] = tool["run_with"].replace("sitemanager_", "unifi_", 1)
+    return index
 
 
 async def tool_index_handler(args=None):
