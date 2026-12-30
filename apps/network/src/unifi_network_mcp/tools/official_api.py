@@ -102,7 +102,7 @@ async def official_search(
 
 
 @server.tool(
-    name="unifi_official_read",
+    name="unifi_official_get",
     description=(
         "Run a read operation of Ubiquiti's official Network or Site Manager API. Find it first with "
         "unifi_official_search. siteId may be left out: the configured site is used. Lists are paged; when "

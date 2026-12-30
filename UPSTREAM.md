@@ -4,8 +4,8 @@ This repository derives from [sirkirby/unifi-mcp](https://github.com/sirkirby/un
 
 | | |
 |---|---|
-| Base tag | `network/v0.58.0` |
-| Base commit | `7e86e50b14ff381541f9b2810e06282eb10ef34e` |
+| Base tag | `network/v0.64.1` |
+| Base commit | `d47402883c9a7fb71c2f2e3dec1a871760ad3a79` |
 
 Copied paths:
 

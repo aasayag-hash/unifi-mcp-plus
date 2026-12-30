@@ -6,13 +6,13 @@ An [MCP](https://modelcontextprotocol.io) server that lets an AI assistant such 
 
 | Source | What it gives you | Needs |
 |---|---|---|
-| **UniFi Network, internal API** | 223 tools: clients, devices, WiFi, firewall, NAT, QoS, port forwards, VPN, traffic flows, IPS, backups… | The console's address and credentials |
+| **UniFi Network, internal API** | 224 tools: clients, devices, WiFi, firewall, NAT, QoS, port forwards, VPN, traffic flows, IPS, backups… | The console's address and credentials |
 | **UniFi Network, official API** | Every operation Ubiquiti documents for *your* console's version, including switch stacks, MC-LAG, hotspot guests, RADIUS profiles, device tags and site-to-site tunnels | A Network API key |
 | **UniFi Site Manager** | Hosts, sites and devices across all your consoles, ISP metrics, SD-WAN (read-only) | A Site Manager API key (optional) |
 
 It is **read-only by default**. Changing anything has to be switched on.
 
-> **Unofficial.** Not made, endorsed or supported by Ubiquiti. It derives from [sirkirby/unifi-mcp](https://github.com/sirkirby/unifi-mcp) by Chris Kirby, which provides the 223 internal-API tools and the Site Manager tools. If you don't need the additions below, use that project directly: it has wider product coverage and frequent releases.
+> **Unofficial.** Not made, endorsed or supported by Ubiquiti. It derives from [sirkirby/unifi-mcp](https://github.com/sirkirby/unifi-mcp) by Chris Kirby, which provides the 224 internal-API tools and the Site Manager tools. If you don't need the additions below, use that project directly: it has wider product coverage and frequent releases.
 
 ## What this adds to the original
 
@@ -119,7 +119,7 @@ Set `UNIFI_NETWORK_READ_ONLY=false`. Then:
 | Tool | Does |
 |---|---|
 | `unifi_official_search` | Finds official operations and shows their parameters and schemas |
-| `unifi_official_read` | Runs a read operation |
+| `unifi_official_get` | Runs a read operation |
 | `unifi_official_write` | Previews and runs a change |
 | `unifi_api_status` | Shows your console's version, the document in use and whether there are newer ones |
 

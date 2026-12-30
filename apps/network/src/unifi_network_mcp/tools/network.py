@@ -39,6 +39,7 @@ from unifi_core.network.read_views import shape_network_details, shape_network_l
 from unifi_core.redaction import redact_sensitive_fields
 from unifi_core.write_verification import format_tool_payload
 from unifi_network_mcp.runtime import network_manager, server, should_redact_sensitive_fields
+from unifi_network_mcp.utils.arguments import COMMA_SEPARATED
 
 logger = logging.getLogger(__name__)
 
@@ -84,6 +85,7 @@ async def list_networks(
                 "Example: fields='_id,name,vlan,purpose' returns only those fields."
             )
         ),
+        COMMA_SEPARATED,
     ] = None,
 ) -> Dict[str, Any]:
     """Lists all networks configured on the UniFi Network controller for the current site using the V1 API structure.
@@ -182,6 +184,7 @@ async def get_network_details(
                 "Sections: basic, dhcp, ipv6, vpn, wan, all."
             )
         ),
+        COMMA_SEPARATED,
     ] = "basic",
     summary: Annotated[
         bool,
@@ -634,7 +637,7 @@ async def delete_network(
     permission_category="networks",
     permission_action="create",
     risk="none",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=False),
 )
 async def create_network(
     network_data: Annotated[
@@ -934,7 +937,7 @@ async def get_wlan_details(
     permission_category="wlans",
     permission_action="update",
     risk="none",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False),
 )
 async def update_wlan(
     wlan_id: Annotated[str, Field(description="Unique identifier (_id) of the WLAN to update (from unifi_list_wlans)")],
@@ -1044,7 +1047,7 @@ async def update_wlan(
     permission_category="wlans",
     permission_action="create",
     risk="none",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=False),
 )
 async def create_wlan(
     wlan_data: Annotated[
@@ -1215,7 +1218,7 @@ async def delete_wlan(
     permission_category="wlans",
     permission_action="update",
     risk="none",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=False),
 )
 async def toggle_wlan(
     wlan_id: Annotated[
@@ -1335,7 +1338,7 @@ async def get_ap_group_details(
     permission_category="wlans",
     permission_action="create",
     risk="none",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=False),
 )
 async def create_ap_group(
     group_data: Annotated[
@@ -1395,7 +1398,7 @@ async def create_ap_group(
     permission_category="wlans",
     permission_action="update",
     risk="none",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False),
 )
 async def update_ap_group(
     group_id: Annotated[

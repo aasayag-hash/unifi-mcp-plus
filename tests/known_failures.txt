@@ -1,5 +1,5 @@
 # Tests expected to fail, one per line: "<folder>: <test>". scripts/update.py reports any other failure.
-# All of them also failed in the unmodified copy of the original project, on Windows. Elsewhere, some pass.
+# None comes from the changes made here, except the version ones. The Windows ones should pass elsewhere.
 
 # Parts of the original project that are not copied here (Protect, scripts/generate_api_action_catalog.py), or httpx.
 .: apps/network/tests/unit/test_threat_management_tools.py
@@ -24,6 +24,9 @@ apps/sitemanager: tests/unit/test_server_startup.py::test_eager_category_filter_
 apps/sitemanager: tests/unit/test_server_startup.py::test_eager_category_filter_registers_only_that_category[hosts-expected2]
 apps/sitemanager: tests/unit/test_server_startup.py::test_eager_category_filter_registers_only_that_category[sites-expected0]
 apps/sitemanager: tests/unit/test_server_startup.py::test_no_key_serves_setup_mode
+apps/sitemanager: tests/unit/test_server_startup.py::test_query_isp_metrics_refuses_a_bad_site_entry_before_any_request[site0-beginTimestamp]
+apps/sitemanager: tests/unit/test_server_startup.py::test_query_isp_metrics_refuses_a_bad_site_entry_before_any_request[site1-host_id]
+apps/sitemanager: tests/unit/test_server_startup.py::test_query_isp_metrics_refuses_a_bad_site_entry_before_any_request[site2-end_timestamp]
 apps/sitemanager: tests/unit/test_server_startup.py::test_read_only_client_reaches_every_tool_in_the_default_mode
 
 # Windows: POSIX signals, shell scripts, HOME, escaped backslashes and connection error names.

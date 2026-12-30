@@ -4,7 +4,7 @@ Lazy mode lists only meta-tools and the read-only tools in ``LAZY_DIRECT_TOOLS``
 The server runs as a real stdio process against a loopback fake controller
 that knows one wired client: the client lists the tools, keeps those annotated
 ``readOnlyHint: true``, and calls ``unifi_get_client_details`` from that set,
-without ``unifi_execute``.
+without ``unifi_change`` or ``unifi_disrupt``.
 """
 
 from __future__ import annotations
@@ -21,15 +21,14 @@ SWITCH_MAC = "02:00:00:00:10:01"
 CAMERA_CLIENT = {"mac": CAMERA_MAC, "is_wired": True, "sw_mac": SWITCH_MAC, "sw_port": 7, "hostname": "fixture-camera"}
 META_TOOLS = {
     "unifi_tool_index",
-    "unifi_execute",
-    "unifi_batch",
-    "unifi_batch_status",
-    "unifi_batch_cancel",
+    "unifi_read",
+    "unifi_change",
+    "unifi_disrupt",
     "unifi_load_tools",
     "unifi_get_support_bundle",
 }
 DIRECT_TOOLS = {"unifi_get_incident_evidence", "unifi_get_client_details"}
-DIRECT_TOOLS |= {"unifi_official_search", "unifi_official_read", "unifi_api_status"}  # unifi-mcp-plus
+DIRECT_TOOLS |= {"unifi_official_search", "unifi_official_get", "unifi_api_status"}  # unifi-mcp-plus
 
 
 @pytest.mark.asyncio
@@ -54,7 +53,7 @@ async def test_lazy_mode_lists_the_client_lookup_and_a_read_only_client_calls_it
     assert set(run["tools"]) == META_TOOLS | DIRECT_TOOLS
     read_only = {entry["name"] for entry in run["listed"] if (entry.get("annotations") or {}).get("readOnlyHint")}
     assert DIRECT_TOOLS <= read_only
-    assert "unifi_execute" not in read_only
+    assert not {"unifi_change", "unifi_disrupt"} & read_only
 
     payload = tool_payload(run["call"])
     assert payload["success"] is True, payload

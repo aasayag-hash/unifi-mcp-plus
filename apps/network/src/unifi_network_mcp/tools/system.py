@@ -79,7 +79,7 @@ async def get_mdns_settings() -> Dict[str, Any]:
     permission_category="system",
     permission_action="update",
     risk="none",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False),
 )
 async def update_mdns_settings(
     update_data: Annotated[
@@ -145,7 +145,7 @@ async def update_mdns_settings(
     permission_category="system",
     permission_action="update",
     risk="none",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False),
 )
 async def update_threat_management_settings(
     update_data: Annotated[Dict[str, Any], WithJsonSchema(threat_management_input_schema())],
@@ -268,7 +268,7 @@ def _preview_fields(request: IpsSuppressionCreate | IpsSuppressionDelete, prepar
     permission_category="system",
     permission_action="create",
     risk="none",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False),
 )
 async def create_ips_suppression(
     signature_id: Annotated[int, Field(gt=0, description=_CREATE_FIELDS["signature_id"].description)],
@@ -523,7 +523,7 @@ async def get_snmp_settings() -> Dict[str, Any]:
     permission_category="snmp",
     permission_action="update",
     risk="none",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False),
 )
 async def update_snmp_settings(
     enabled: Annotated[
@@ -804,7 +804,7 @@ async def get_autobackup_settings() -> Dict[str, Any]:
     permission_action="update",
     risk="none",
     destructive_inputs=True,
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False),
 )
 async def update_autobackup_settings(
     update_data: Annotated[

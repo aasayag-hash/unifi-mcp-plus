@@ -1888,7 +1888,7 @@ wheels = [
 
 [[package]]
 name = "unifi-core"
-version = "0.4.126+plus.1"
+version = "0.4.143+plus.1"
 source = { editable = "packages/unifi-core" }
 dependencies = [
     { name = "aiohttp" },
@@ -1949,7 +1949,7 @@ source = { virtual = "." }
 
 [[package]]
 name = "unifi-mcp-shared"
-version = "0.6.59+plus.1"
+version = "0.7.4+plus.1"
 source = { editable = "packages/unifi-mcp-shared" }
 dependencies = [
     { name = "anyio" },
@@ -2011,7 +2011,7 @@ dev = [
 
 [[package]]
 name = "unifi-network-mcp"
-version = "0.58.0+plus.1"
+version = "0.64.1+plus.1"
 source = { editable = "apps/network" }
 dependencies = [
     { name = "aiohttp" },
@@ -2087,7 +2087,7 @@ dev = [
 
 [[package]]
 name = "unifi-sitemanager-mcp"
-version = "0.2.2+plus.1"
+version = "0.4.1+plus.1"
 source = { editable = "apps/sitemanager" }
 dependencies = [
     { name = "aiohttp" },

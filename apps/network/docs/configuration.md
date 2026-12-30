@@ -83,7 +83,7 @@ With more than one console, every tool call names its `console`. A read also tak
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `UNIFI_MCP_LOG_LEVEL` | `INFO` | Logging level |
-| `UNIFI_AUTO_CONFIRM` | `false` | Skip preview-then-confirm for mutations (for automation) |
+| `UNIFI_AUTO_CONFIRM` | unset | Deprecated. `true` acts as `UNIFI_TOOL_PERMISSION_MODE=bypass` when no permission mode is set, and logs a warning at startup; use the permission mode instead |
 | `UNIFI_TOOL_REGISTRATION_MODE` | `lazy` | Tool loading: `lazy`, `eager`, or `meta_only` |
 | `UNIFI_DEFER_CONTROLLER_INIT` | `false` | By default the server answers the MCP client at once and connects to the controller in the background; tool calls wait for that connection for up to 15 seconds. Set `true` to make no connection at startup and connect on the first tool call instead. The real-time event listener starts in the background after the connection succeeds. |
 | `UNIFI_META_TOOLS_ENABLED` | `true` | Eager mode only. Set to `false` to omit indirect meta-tools, including `unifi_get_support_bundle`; `UNIFI_ENABLED_CATEGORIES` or `UNIFI_ENABLED_TOOLS` is then required. |
@@ -91,12 +91,13 @@ With more than one console, every tool call names its `console`. A read also tak
 | `UNIFI_ENABLED_TOOLS` | — | Comma-separated tool names to register (eager mode only) |
 | `CONFIG_PATH` | — | Path to a custom config YAML file |
 | `UNIFI_SETTINGS_FILE` | — | Absolute path to a per-user file of `UNIFI_*` settings, read at startup; the process environment wins ([details](../../../README.md#configuration)) |
+| `UNIFI_NETWORK_REDACT_SENSITIVE_FIELDS` / `UNIFI_REDACT_SENSITIVE_FIELDS` | `true` | Redact secret-bearing fields (passphrases, VPN keys, SNMP secrets) in responses and previews; set `false` only for a trusted local process ([details](../README.md#sensitive-response-fields)) |
 
 ## MCP Response Content
 
 `UNIFI_NETWORK_MCP_CONTENT_MODE` overrides the global `UNIFI_MCP_CONTENT_MODE`; if neither is set, the YAML value and then the `adaptive` default apply.
 
-The `adaptive` and `compact` modes affect response compaction only for tool results that already provide structured output. The lazy-loading meta-tools (`*_tool_index`, `*_execute`, `*_batch`, `*_batch_status`, `*_batch_cancel`, and lazy-only `*_load_tools`) remain content-only and are independent of protocol-version response compatibility. For structured inner results, `*_execute` and `*_batch_status` expose one normalized JSON payload in `content` rather than a nested transport pair; content-only execute results remain unchanged. Response modes do not convert these meta-tools to `structuredContent`.
+The `adaptive` and `compact` modes affect response compaction only for tool results that already provide structured output. The lazy-loading meta-tools (`*_tool_index`, `*_read`, `*_change`, `*_disrupt`, and lazy-only `*_load_tools`) remain content-only and are independent of protocol-version response compatibility. For structured inner results, `*_read`, `*_change` and `*_disrupt` expose one normalized JSON payload in `content` rather than a nested transport pair; content-only results remain unchanged. Response modes do not convert these meta-tools to `structuredContent`.
 
 | Mode | Behavior |
 |------|----------|
@@ -110,13 +111,13 @@ Network also bounds high-volume source data before MCP serialization: `unifi_get
 
 Standard MCP clients discover currently registered tools with `tools/list`.
 The meta-tools support lazy loading through filtered discovery, indirect
-execution, batch orchestration, and optional direct registration. See [MCP Discovery and Lazy-Loading Meta-Tools](../../../docs/tool-index.md).
+execution split into reads, changes and disruptive actions, and optional direct registration. See [MCP Discovery and Lazy-Loading Meta-Tools](../../../docs/tool-index.md).
 
 | Mode | Initial `tools/list` behavior | Best fit |
 |------|-------------------------------|----------|
 | `lazy` (default) | Meta-tools plus `unifi_load_tools`, and the read-only `unifi_get_incident_evidence` and `unifi_get_client_details`; other domain tools load on demand | Production LLM clients with limited context |
 | `eager` | Meta-tools plus all selected Network tools registered directly | Standard MCP clients and dev consoles |
-| `meta_only` | Core meta-tools only; use `unifi_execute` for operations | Maximum context control |
+| `meta_only` | Core meta-tools only; use `unifi_read`, `unifi_change` and `unifi_disrupt` for operations | Maximum context control |
 
 ## HTTP Transport
 
@@ -161,21 +162,21 @@ The MCP SDK records a span for every MCP message (`tools/call <tool>` carries `g
 | `OTEL_EXPORTER_OTLP_PROTOCOL` | `http/protobuf` | `http/protobuf`, or `grpc` once `opentelemetry-exporter-otlp-proto-grpc` is installed |
 | `OTEL_SERVICE_NAME` | `unifi-network-mcp` | Service name on exported spans |
 
-The other standard `OTEL_*` variables apply as usual, for example `OTEL_TRACES_SAMPLER`, `OTEL_RESOURCE_ATTRIBUTES` and `OTEL_EXPORTER_OTLP_HEADERS`. A span records the MCP method, the tool name, the JSON-RPC request ID and the timing, not tool arguments or results. A call through `unifi_execute` or `unifi_batch`, which the `lazy` and `meta_only` registration modes rely on, carries the meta tool's name, not the name of the tool it runs.
+The other standard `OTEL_*` variables apply as usual, for example `OTEL_TRACES_SAMPLER`, `OTEL_RESOURCE_ATTRIBUTES` and `OTEL_EXPORTER_OTLP_HEADERS`. A span records the MCP method, the tool name, the JSON-RPC request ID and the timing, not tool arguments or results. A call through `unifi_read`, `unifi_change` or `unifi_disrupt`, which the `lazy` and `meta_only` registration modes rely on, carries the meta tool's name, not the name of the tool it runs.
 
 A failed request records its error message in the span status. For `resources/read`, the SDK's message contains the requested resource URI. Tools return their errors as results; if an exception escapes a request handler anyway, the SDK also records its type, message and stack trace on the span.
 
 ## Controller Operation Gate
 
-Every tool call takes its turn at this server's operation gate for the controller before it reaches the controller. Confirmed writes (create, update and delete tools called with `confirm=true`) run one at a time, in the order they arrive, whether they come from direct tool calls, `unifi_execute` or `unifi_batch`. Reads and previews run side by side, up to a cap, and never wait behind writes. The guarantee is per server process: two servers, or two copies of one, pointed at the same controller do not coordinate.
+Every tool call takes its turn at this server's operation gate for the controller before it reaches the controller. Confirmed writes (create, update and delete tools called with `confirm=true`) run one at a time, in the order they arrive, whether they come from direct tool calls, `unifi_change` or `unifi_disrupt`. Reads and previews run side by side, up to a cap, and never wait behind writes. The guarantee is per server process: two servers, or two copies of one, pointed at the same controller do not coordinate.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `UNIFI_NETWORK_WRITE_HOLD_SECONDS` / `UNIFI_WRITE_HOLD_SECONDS` | `120` | How long one write may hold its turn (10 to 3600). Once it has held longer, calls queued behind it are refused as busy, with nothing sent; a write's own controller requests stop at this budget. |
-| `UNIFI_NETWORK_CALL_WAIT_SECONDS` / `UNIFI_CALL_WAIT_SECONDS` | `25` | How long a direct tool call waits for its turn before it is refused as busy (1 to 3600). Batch jobs wait as long as the queue keeps moving. |
+| `UNIFI_NETWORK_CALL_WAIT_SECONDS` / `UNIFI_CALL_WAIT_SECONDS` | `25` | How long a direct tool call waits for its turn before it is refused as busy (1 to 3600). |
 | `UNIFI_NETWORK_READ_CONCURRENCY` / `UNIFI_READ_CONCURRENCY` | `8` | Reads that may run at once (1 to 64). |
 
-A value that is not a number in range stops the server at startup, naming the variable. Unlike the preview-token lifetime, which is clamped, these are not guessed at: a wrong lock budget is a configuration error to fix. A call refused as busy returns `success: false` with the reason, plus `mutation_applied: false` for a confirmed write. `unifi_batch_cancel` withdraws batch jobs that are still queued. The support bundle reports the gate's state as flags and bucketed counts. This server has one gate, for its own controller, so a call never waits for one gate while holding another.
+A value that is not a number in range stops the server at startup, naming the variable. Unlike the preview-token lifetime, which is clamped, these are not guessed at: a wrong lock budget is a configuration error to fix. A call refused as busy returns `success: false` with the reason, plus `mutation_applied: false` for a confirmed write. The support bundle reports the gate's state as flags and bucketed counts. This server has one gate, for its own controller, so a call never waits for one gate while holding another.
 
 ## Permissions
 
@@ -184,6 +185,9 @@ Authorization is enforced at call time. All tools remain visible regardless of p
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `UNIFI_NETWORK_TOOL_PERMISSION_MODE` / `UNIFI_TOOL_PERMISSION_MODE` | `confirm` | `confirm` (preview-then-confirm flow) or `bypass` (skip confirmations) |
+| `UNIFI_NETWORK_READ_ONLY` / `UNIFI_READ_ONLY` | `false` | Deny every create, update and delete, whatever the policy gates say; an unrecognized value turns it on |
+| `UNIFI_NETWORK_REQUIRE_PREVIEW_TOKEN` / `UNIFI_REQUIRE_PREVIEW_TOKEN` | `false` | `confirm=true` also needs the `preview_token` from that request's preview; an unrecognized value turns it on |
+| `UNIFI_PREVIEW_TOKEN_TTL_SECONDS` | `300` | Preview token lifetime, clamped to 10 to 3600 |
 
 Policy gates follow the pattern `UNIFI_POLICY_NETWORK_<CATEGORY>_<ACTION>` (most specific) down to `UNIFI_POLICY_<ACTION>` (global). Most specific wins.
 
@@ -202,25 +206,37 @@ Valid values for `UNIFI_ENABLED_CATEGORIES` (eager mode):
 
 | Category | Description |
 |----------|-------------|
-| `clients` | Client listing, blocking, guest auth |
-| `devices` | Device listing, radio config, reboot, upgrade |
-| `events` | Events and alarms |
 | `acl` | MAC ACL rules (Layer 2 access control) |
-| `firewall` | Firewall policies and IP groups |
+| `client_groups` | Client groups |
+| `clients` | Client listing, details, blocking, guest auth, fixed IPs |
+| `content_filtering` | Content filtering profiles |
+| `devices` | Devices, radios, LEDs, IP settings, WiFi scans, PDU outlets, speed test start |
+| `dns` | Static DNS records |
+| `dpi` | DPI application and category lookup (API key) |
+| `dynamic_dns` | Dynamic DNS entries |
+| `events` | Events and alarms |
+| `firewall` | Firewall policies, ordering, zones, groups, legacy rules, snapshots |
+| `gateway_settings` | Gateway security, NAT and conntrack settings |
 | `hotspot` | Vouchers for guest network |
-| `network` | Network/VLAN management |
+| `incident_evidence` | Bounded incident evidence |
+| `matter` | Matter nodes and Thread networks (Network 11+) |
+| `nat` | V2 NAT rules |
+| `network` | Networks, WLANs and AP groups |
+| `oon` | OON policies |
 | `port_forwards` | Port forwarding rules |
 | `qos` | QoS/traffic shaping rules |
-| `routing` | Static routes |
-| `stats` | Statistics and metrics |
-| `system` | System info, health, settings |
+| `routing` | Static routes and the active routing table |
+| `stats` | Statistics, DPI traffic, speed test status and results |
+| `switch` | Port profiles, switch ports, mirroring, aggregation, STP |
+| `system` | System info, health, settings, mDNS, threat management, SNMP, backups |
+| `traffic_flows` | Traffic Flows and their statistics |
 | `traffic_routes` | Policy-based routing |
 | `usergroups` | Bandwidth profiles |
-| `vpn` | VPN servers and clients |
+| `vpn` | VPN servers, clients and Teleport |
 
 ## YAML Config Reference
 
-The full config file lives at `src/unifi_network_mcp/config/config.yaml`. All values use OmegaConf interpolation so environment variables take precedence:
+The full config file lives at `src/unifi_network_mcp/config/config.yaml`. All values use OmegaConf interpolation so environment variables take precedence. Permissions are not in the YAML file; they come only from the environment variables in [Permissions](#permissions).
 
 ```yaml
 unifi:
@@ -230,6 +246,7 @@ unifi:
   port: ${oc.env:UNIFI_NETWORK_PORT,443}
   site: ${oc.env:UNIFI_NETWORK_SITE,default}
   verify_ssl: ${oc.env:UNIFI_NETWORK_VERIFY_SSL,false}
+  ssl_fingerprint: ""
   controller_type: ${oc.env:UNIFI_NETWORK_CONTROLLER_TYPE,auto}
   api_key: ${oc.env:UNIFI_NETWORK_API_KEY,""}
 
@@ -240,17 +257,29 @@ server:
   tool_registration_mode: ${oc.env:UNIFI_TOOL_REGISTRATION_MODE,lazy}
   defer_controller_init: ${oc.env:UNIFI_DEFER_CONTROLLER_INIT,false}
   meta_tools_enabled: ${oc.env:UNIFI_META_TOOLS_ENABLED,true}
-
+  enabled_categories: ${oc.env:UNIFI_ENABLED_CATEGORIES,null}
+  enabled_tools: ${oc.env:UNIFI_ENABLED_TOOLS,null}
   http:
     enabled: ${oc.env:UNIFI_MCP_HTTP_ENABLED,false}
+    force: ${oc.env:UNIFI_MCP_HTTP_FORCE,false}
     transport: ${oc.env:UNIFI_MCP_HTTP_TRANSPORT,streamable-http}
+    auth_token: ${oc.env:UNIFI_MCP_HTTP_AUTH_TOKEN,""}
+  diagnostics:
+    enabled: ${oc.env:UNIFI_MCP_DIAGNOSTICS,false}
+    log_tool_args: ${oc.env:UNIFI_MCP_DIAG_LOG_TOOL_ARGS,true}
+    log_tool_result: ${oc.env:UNIFI_MCP_DIAG_LOG_TOOL_RESULT,true}
+    max_payload_chars: ${oc.env:UNIFI_MCP_DIAG_MAX_PAYLOAD,2000}
 
-permissions:
-  # See permissions.md for the full defaults
-  default:
-    create: true
-    update: true
-    delete: false
+network:
+  events:
+    buffer_size: ${oc.env:UNIFI_NETWORK_EVENT_BUFFER_SIZE,100}
+    buffer_ttl_seconds: ${oc.env:UNIFI_NETWORK_EVENT_BUFFER_TTL,300}
+    websocket_enabled: ${oc.env:UNIFI_NETWORK_WEBSOCKET_ENABLED,true}
+
+policy:
+  response:
+    redact_sensitive_fields: ${oc.env:UNIFI_NETWORK_REDACT_SENSITIVE_FIELDS,true}
+    mcp_content_mode: ${oc.env:UNIFI_NETWORK_MCP_CONTENT_MODE,adaptive}
 ```
 
 You can override the config file location with `CONFIG_PATH=/absolute/path/to/config.yaml` in the process environment. Relative paths are rejected. The server never automatically loads `config/config.yaml` from the working directory; existing custom YAML deployments must select their trusted file explicitly.

@@ -99,7 +99,7 @@ LAZY_DIRECT_TOOLS: tuple[str, ...] = (
     "unifi_get_client_details",
     # unifi-mcp-plus: the official API's read tools.
     "unifi_official_search",
-    "unifi_official_read",
+    "unifi_official_get",
     "unifi_api_status",
 )
 

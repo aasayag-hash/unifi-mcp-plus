@@ -355,13 +355,13 @@ POLICY = {"type": "A", "ip": "192.0.2.5"}
 async def test_read_fills_in_the_site_and_reports_more_pages(tools):
     page = {"offset": 0, "totalCount": 3, "data": [{"id": "x"}]}
     tools.console.on("GET", f"{BASE}/v1/sites/{SITE}/dns/policies", (200, page, {}))
-    out = await tools.call("unifi_official_read", operation="listPolicies", params={"limit": 1})
+    out = await tools.call("unifi_official_get", operation="listPolicies", params={"limit": 1})
     assert out["success"] and out["has_more"] and out["next_offset"] == 1
     assert tools.console.requests[-1][1].endswith("?limit=1")
 
 
 async def test_the_read_tool_refuses_a_write(tools):
-    out = await tools.call("unifi_official_read", operation="deletePolicy", params={"policyId": "p"})
+    out = await tools.call("unifi_official_get", operation="deletePolicy", params={"policyId": "p"})
     assert not out["success"] and not tools.console.writes()
 
 
