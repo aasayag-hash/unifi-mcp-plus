@@ -134,17 +134,46 @@ uv sync --package unifi-network-mcp
 
 Then restart your client.
 
+On Windows, close every client that uses the server first. A running server locks `unifi-mcp-plus.exe`, and `uv sync` stops with "failed to remove file".
+
 The server never changes itself. It downloads the API document for your console's version from `developer.ui.com`, and uses it only if its hash matches the one reviewed in [api-lock.json](apps/network/src/unifi_network_mcp/official_api/api-lock.json). If your console is newer than every known document, the newest one is used.
 
-### For maintainers
+### For maintainers: when a new version comes out
 
-```bash
-uv sync --all-packages --all-groups --all-extras
-uv run --no-sync python scripts/update.py --check   # what is new?
-uv run --no-sync python scripts/update.py           # apply it on main
-```
+Everything happens on `main`; no other branch is needed. Start with nothing left to commit.
 
-The script records new API documents, merges the original project's changes, regenerates the tool manifest, runs the tests and prints a report. It never commits or pushes. If there are conflicts, it lists them: resolve them, `git add` the files and run it again with `--finish`.
+1. See what is new. This changes nothing:
+
+   ```bash
+   git pull
+   uv sync --all-packages --all-groups --all-extras
+   uv run --no-sync python scripts/update.py --check
+   ```
+
+2. Apply it. The script records new API documents, merges the original project's changes, regenerates the tool manifest, runs the tests and prints a report:
+
+   ```bash
+   uv run --no-sync python scripts/update.py
+   ```
+
+3. If the report lists conflicts, edit those files. Keep the lines marked `unifi-mcp-plus` and take the original project's changes around them. Then `git add` the files and run:
+
+   ```bash
+   uv run --no-sync python scripts/update.py --finish
+   ```
+
+4. Read the report. Do not go on if it says `NOT known` next to a test suite: those failures are new.
+
+5. The script never commits or pushes. Review and publish the update yourself, with the new version in the message:
+
+   ```bash
+   git diff HEAD
+   git add -A
+   git commit -m "Merge the original project's changes up to network/vX.Y.Z"
+   git push
+   ```
+
+If you cannot close the clients on Windows, set `UV_PROJECT_ENVIRONMENT` to a folder outside the repository before step 1. The commands then use a separate environment. To use the new version, close the clients and run `uv sync` as above, without that variable.
 
 ## Troubleshooting
 
