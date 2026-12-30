@@ -6,13 +6,13 @@ Un servidor [MCP](https://modelcontextprotocol.io) para que un asistente de IA c
 
 | Fuente | Qué ofrece | Qué necesita |
 |---|---|---|
-| **UniFi Network, API interna** | 223 tools: clientes, dispositivos, WiFi, firewall, NAT, QoS, port forwards, VPN, flujos de tráfico, IPS, backups… | Dirección y credenciales de la consola |
+| **UniFi Network, API interna** | 224 tools: clientes, dispositivos, WiFi, firewall, NAT, QoS, port forwards, VPN, flujos de tráfico, IPS, backups… | Dirección y credenciales de la consola |
 | **UniFi Network, API oficial** | Todas las operaciones que Ubiquiti documenta para la versión de *tu* consola: switch stacks, MC-LAG, invitados del hotspot, perfiles RADIUS, device tags, túneles site-to-site y más | Una API key de Network |
 | **UniFi Site Manager** | Hosts, sitios y dispositivos de todas tus consolas, métricas del ISP y SD-WAN (solo lectura) | Una API key de Site Manager (opcional) |
 
 Arranca en **solo lectura**. Para hacer cambios hay que habilitarlos.
 
-> **No oficial.** No está hecho, avalado ni soportado por Ubiquiti. Deriva de [sirkirby/unifi-mcp](https://github.com/sirkirby/unifi-mcp), de Chris Kirby, que aporta las 223 tools de la API interna y las de Site Manager. Si no necesitás lo que se agrega acá, usá directamente ese proyecto: cubre más productos y publica versiones seguido.
+> **No oficial.** No está hecho, avalado ni soportado por Ubiquiti. Deriva de [sirkirby/unifi-mcp](https://github.com/sirkirby/unifi-mcp), de Chris Kirby, que aporta las 224 tools de la API interna y las de Site Manager. Si no necesitás lo que se agrega acá, usá directamente ese proyecto: cubre más productos y publica versiones seguido.
 
 ## Qué agrega al original
 
@@ -119,7 +119,7 @@ Configurá `UNIFI_NETWORK_READ_ONLY=false`. A partir de ahí:
 | Tool | Qué hace |
 |---|---|
 | `unifi_official_search` | Busca operaciones oficiales y muestra sus parámetros y esquemas |
-| `unifi_official_read` | Ejecuta una lectura |
+| `unifi_official_get` | Ejecuta una lectura |
 | `unifi_official_write` | Muestra la vista previa de un cambio y lo ejecuta |
 | `unifi_api_status` | Muestra la versión de tu consola, el documento en uso y si hay otros más nuevos |
 

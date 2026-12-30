@@ -17,6 +17,7 @@ from unifi_core.network.models.vouchers import voucher_from_controller
 from unifi_core.network.read_views import VOUCHER_ALLOWED_FIELDS, shape_voucher_list
 from unifi_core.redaction import redact_sensitive_fields
 from unifi_network_mcp.runtime import hotspot_manager, server, should_redact_sensitive_fields
+from unifi_network_mcp.utils.arguments import COMMA_SEPARATED
 
 logger = logging.getLogger(__name__)
 
@@ -70,6 +71,7 @@ async def list_vouchers(
                 "used_at, quota, used, note, up_limit_kbps, down_limit_kbps, data_limit_mb."
             ),
         ),
+        COMMA_SEPARATED,
     ] = None,
 ) -> Dict[str, Any]:
     """List hotspot vouchers with optional shaping."""
@@ -161,7 +163,7 @@ Vouchers can have:
     permission_category="vouchers",
     permission_action="create",
     risk="none",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=False),
 )
 async def create_voucher(
     expire_minutes: Annotated[

@@ -43,6 +43,14 @@ If logs show `SSO MFA required but no totp_secret configured`, the controller is
 2. Or `UNIFI_CONTROLLER_TYPE=direct` (for standalone controllers)
 3. If `auto` detection fails, manual override eliminates the guessing
 
+### "The console now answers as a different console"
+
+**Symptoms:** The log shows `Not logging in` with `now answers as a different console than the one recorded when it was added`, or that the console `did not report an identity`, and tools report the server is not connected.
+
+**Cause:** Setup recorded the console's identity (`UNIFI_NETWORK_CONSOLE_IDENTITY`, or `UNIFI_CONSOLE_IDENTITY` in a console file), and before every login the server checks that the address still reports it. When it does not, or the identity cannot be read, the server sends no credentials.
+
+**Fix:** Check that the address still reaches the console you meant: a DHCP change can hand it to another device. If the change is expected (the console was replaced or reset), re-run setup for that console so it records the new identity, or read it with `python -m unifi_core.targeting.read_identity --host <host>` and update the setting. See [More Than One Console](configuration.md#more-than-one-console).
+
 ## SSL Issues
 
 ### SSL certificate verification errors
@@ -69,18 +77,18 @@ See [Checking the controller's identity](../../../docs/tls-verification.md).
 ### Tool not appearing in client tool list
 
 Policy gates do not hide tools. In `lazy` mode, domain tools are discovered
-through `unifi_tool_index` and called through `unifi_execute`; they are not all
+through `unifi_tool_index` and called through `unifi_read`, `unifi_change` or `unifi_disrupt`; they are not all
 registered directly with the client at startup. In `meta_only` mode, the index
-initially contains only meta-tools, and `unifi_execute` can run a domain tool
+initially contains only meta-tools, and those three can run a domain tool
 when its name is already known. That execution lazily registers the tool's
 module, so later client lists and index results can include its domain tools.
 
 **Fix:**
 1. Use the default `lazy` mode with `unifi_tool_index` for discovery
-2. Use `unifi_execute` to call the tool, or set `UNIFI_TOOL_REGISTRATION_MODE=eager` to register all tools directly
+2. Use `unifi_read`, `unifi_change` or `unifi_disrupt` to call the tool (`unifi_tool_index` says which in `run_with`), or set `UNIFI_TOOL_REGISTRATION_MODE=eager` to register all tools directly
 3. In `eager` mode, check whether `UNIFI_ENABLED_CATEGORIES` or `UNIFI_ENABLED_TOOLS` is limiting registration
 
-### Tool returns "permission denied" via unifi_execute
+### Tool returns "... is disabled by policy" via unifi_change or unifi_disrupt
 
 **Cause:** A policy gate is denying the action at call time. Policy checks run
 before preview/confirmation, so `confirm=true` does not bypass a denied policy.
@@ -148,7 +156,7 @@ export UNIFI_MCP_ENABLE_DNS_REBINDING_PROTECTION=false
 **Check:**
 1. Ensure `-i` flag is set (stdin must be open for stdio transport)
 2. Check logs: `docker logs <container>`
-3. Verify all required env vars are set (`UNIFI_HOST`, `UNIFI_USERNAME`, `UNIFI_PASSWORD`)
+3. If the process stays up but only reports setup status, configure the console host and credentials in the [server settings](configuration.md) and restart. A missing host starts setup mode. Let the server detect the console type automatically. Network can also read limited inventory with a local API key alone on supported consoles.
 
 ### "ModuleNotFoundError" in Docker
 
@@ -172,7 +180,7 @@ This outputs detailed information about:
 - Controller type detection
 - Permission decisions
 - Tool registration
-- API requests and responses (redacted)
+- API request method, duration and outcome (no request or response bodies)
 - Tool call timing
 
 All logs go to stderr (stdout is reserved for MCP JSON-RPC in stdio mode).

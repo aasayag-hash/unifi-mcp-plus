@@ -13,6 +13,7 @@ from pydantic import Field
 from unifi_core.confirmation import create_preview, delete_preview, toggle_preview, update_preview
 from unifi_core.exceptions import UniFiNotFoundError, http_status
 from unifi_core.merge import deep_merge
+from unifi_core.network.firewall_snapshot_store import FirewallSnapshotStore, StoredFirewallSnapshot
 from unifi_core.network.models.firewall import (
     FirewallGroup,
     firewall_group_from_controller,
@@ -29,11 +30,15 @@ from unifi_core.network.models.firewall import (
     validate_policy_selectors,
     validate_zone_targeting,
 )
+from unifi_core.network.models.firewall_snapshot import compact_firewall_diff, diff_firewall_snapshots
 from unifi_core.network.read_views import LEGACY_ENGINE_HINT, shape_firewall_policy_list
 from unifi_core.redaction import redact_sensitive_fields
 from unifi_network_mcp.runtime import firewall_manager, server, should_redact_sensitive_fields
 
 logger = logging.getLogger(__name__)
+
+# Snapshots stay in this process's memory, never on disk: they hold private network details.
+firewall_snapshots = FirewallSnapshotStore()
 
 
 @server.tool(
@@ -185,7 +190,7 @@ async def get_firewall_policy_details(
     permission_category="firewall_policies",
     permission_action="update",
     risk="none",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=False),
 )
 async def toggle_firewall_policy(
     policy_id: Annotated[
@@ -380,7 +385,7 @@ async def _read_policy(policy_id: str) -> Dict[str, Any] | None:
     permission_category="firewall_policies",
     permission_action="create",
     risk="none",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=False),
 )
 async def create_firewall_policy(
     policy_data: Annotated[
@@ -555,7 +560,7 @@ async def create_firewall_policy(
     permission_category="firewall_policies",
     permission_action="update",
     risk="none",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False),
 )
 async def update_firewall_policy(
     policy_id: Annotated[
@@ -753,7 +758,7 @@ async def get_firewall_policy_ordering(
     permission_category="firewall_policies",
     permission_action="update",
     risk="none",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False),
 )
 async def reorder_firewall_policies(
     source_firewall_zone_id: Annotated[
@@ -907,7 +912,7 @@ async def get_firewall_policy_order(
     permission_category="firewall_policies",
     permission_action="update",
     risk="none",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False),
 )
 async def set_firewall_policy_order(
     source_zone_id: Annotated[str, Field(description="Source " + _V2_ZONE_ID)],
@@ -1223,6 +1228,87 @@ async def list_firewall_groups() -> Dict[str, Any]:
         return {"success": False, "error": f"Failed to list firewall groups: {e}"}
 
 
+# ---- Firewall snapshots (before/after a change) ----
+
+
+def _snapshot_summary(stored: StoredFirewallSnapshot) -> Dict[str, Any]:
+    snapshot = stored.snapshot
+    summary: Dict[str, Any] = {
+        "snapshot_id": stored.snapshot_id,
+        "site": snapshot.site,
+        "engine": snapshot.engine,
+        "captured_at": snapshot.captured_at.isoformat().replace("+00:00", "Z"),
+        "kept_until": stored.kept_until.isoformat(timespec="seconds").replace("+00:00", "Z"),
+        "counts": snapshot.counts.model_dump(),
+    }
+    if snapshot.unmodeled_keys:
+        summary["not_compared"] = snapshot.unmodeled_keys
+    return summary
+
+
+async def _take_snapshot() -> StoredFirewallSnapshot:
+    return firewall_snapshots.save(await firewall_manager.get_firewall_snapshot())
+
+
+@server.tool(
+    name="unifi_save_firewall_snapshot",
+    permission_action="read",
+    description=(
+        "Read the whole firewall configuration fresh (policies, zones, firewall groups, legacy rules) and keep it "
+        "on the server as a snapshot. Returns its snapshot_id and counts, not the records. Take one before a "
+        "firewall change and pass its ID to unifi_compare_firewall_snapshots after. Snapshots live in the "
+        f"server's memory only: up to {firewall_snapshots.max_snapshots}, for 24 hours or until the server restarts."
+    ),
+    annotations=ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=False),
+)
+async def save_firewall_snapshot() -> Dict[str, Any]:
+    try:
+        return {"success": True, **_snapshot_summary(await _take_snapshot())}
+    except Exception as e:
+        logger.error("Error saving firewall snapshot: %s", e, exc_info=True)
+        return {"success": False, "error": f"Failed to save firewall snapshot: {e}"}
+
+
+@server.tool(
+    name="unifi_compare_firewall_snapshots",
+    permission_action="read",
+    description=(
+        "Compare two firewall snapshots from unifi_save_firewall_snapshot and return only what changed: records "
+        "added and removed (whole), and for changed records just the fields that differ. Leave "
+        "after_snapshot_id out to compare against the firewall as it is now; that snapshot is saved too and "
+        "its ID returned. Both snapshots must come from the same console and site."
+    ),
+    annotations=ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=False),
+)
+async def compare_firewall_snapshots(
+    before_snapshot_id: Annotated[str, Field(description="snapshot_id of the earlier snapshot")],
+    after_snapshot_id: Annotated[
+        Optional[str],
+        Field(description="snapshot_id of the later snapshot; leave out to snapshot the firewall now"),
+    ] = None,
+) -> Dict[str, Any]:
+    redact_sensitive = should_redact_sensitive_fields()
+    try:
+        before = firewall_snapshots.get(before_snapshot_id)
+        after = firewall_snapshots.get(after_snapshot_id) if after_snapshot_id else await _take_snapshot()
+        diff = compact_firewall_diff(diff_firewall_snapshots(before.snapshot, after.snapshot))
+        return redact_sensitive_fields(
+            {
+                "success": True,
+                "before_snapshot_id": before.snapshot_id,
+                "after_snapshot_id": after.snapshot_id,
+                "site": after.snapshot.site,
+                **diff,
+            },
+            redact_sensitive=redact_sensitive,
+        )
+    except (UniFiNotFoundError, ValueError) as e:
+        return {"success": False, "error": str(e)}
+    except Exception as e:
+        logger.error("Error comparing firewall snapshots: %s", e, exc_info=True)
+        return {"success": False, "error": f"Failed to compare firewall snapshots: {e}"}
+
+
 @server.tool(
     name="unifi_get_firewall_group_details",
     permission_action="read",
@@ -1317,7 +1403,7 @@ async def create_firewall_group(
     permission_category="firewall",
     permission_action="update",
     risk="none",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False),
 )
 async def update_firewall_group(
     group_id: Annotated[str, Field(description="The ID of the group to update")],

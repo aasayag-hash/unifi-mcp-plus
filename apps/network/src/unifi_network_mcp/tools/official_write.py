@@ -63,7 +63,7 @@ async def official_write(
     try:
         spec, op = await official_api.find(operation, connection_manager)
         if op.is_read:
-            raise OperationInputError(f"{op.id} only reads; use unifi_official_read.")
+            raise OperationInputError(f"{op.id} only reads; use unifi_official_get.")
         if op.service == SITE_MANAGER:
             raise OperationInputError("Site Manager operations that change something are not supported.")
         denied = policy_denial(official_policy, op)

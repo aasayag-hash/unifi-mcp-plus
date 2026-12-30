@@ -34,6 +34,7 @@ from unifi_core.network.read_views import shape_client_details, shape_client_inv
 
 # Import the global FastMCP server instance, config, and managers
 from unifi_network_mcp.runtime import client_manager, server
+from unifi_network_mcp.utils.arguments import COMMA_SEPARATED
 
 logger = logging.getLogger(__name__)
 
@@ -140,6 +141,7 @@ async def list_clients(
                 "Example: fields='mac,name,ip' returns only those 3 fields."
             )
         ),
+        COMMA_SEPARATED,
     ] = None,
 ) -> Dict[str, Any]:
     """Implementation for listing clients."""
@@ -183,6 +185,7 @@ async def get_client_details(
                 "Sections: basic, network, wireless, traffic, fingerprint, all."
             )
         ),
+        COMMA_SEPARATED,
     ] = "basic",
     summary: Annotated[
         bool,
@@ -313,7 +316,7 @@ async def block_client(
     permission_category="clients",
     permission_action="update",
     risk="none",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False),
 )
 async def unblock_client(
     mac_address: Annotated[
@@ -372,6 +375,15 @@ async def unblock_client(
         return {"success": False, "error": f"Failed to unblock client {mac_address}: {e}"}
 
 
+_NEW_RECORD_WARNING = (
+    "The controller has no saved record for this client yet (it only sees it on the network); confirming creates one."
+)
+_NO_RECORD_NO_FIXED_IP_WARNING = (
+    "The controller has no saved record for this client yet, so it has no fixed IP; this change will be refused "
+    "unless fixed_ip is set in the same call. The controller also refuses a local DNS record without one."
+)
+
+
 @server.tool(
     name="unifi_rename_client",
     description="Rename a client/device in the Unifi Network controller by MAC address",
@@ -417,6 +429,10 @@ async def rename_client(
                 resource_name=current_name,
                 current_state={"name": current_name},
                 updates={"name": name},
+                # Without a record there is no name to clear, so only a name being set creates one.
+                warnings=[_NEW_RECORD_WARNING]
+                if name and await client_manager.lacks_user_record(mac_address)
+                else None,
             )
 
         success = await client_manager.rename_client(mac_address, name)
@@ -580,7 +596,7 @@ async def forget_client(
     permission_category="clients",
     permission_action="update",
     risk="none",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False),
 )
 async def authorize_guest(
     mac_address: Annotated[
@@ -744,7 +760,7 @@ async def unauthorize_guest(
 
 @server.tool(
     name="unifi_set_client_ip_settings",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False),
     description="""Set fixed IP address and/or local DNS record for a client device.
 
 Allows configuring:
@@ -891,6 +907,15 @@ async def set_client_ip_settings(
                     "this change will be refused unless local_dns_record_enabled=false is set in the same call."
                 )
 
+            # Only a setting being turned on needs a saved record: turning one off writes nothing.
+            # Like core, a fixed_ip given alone turns the reservation on, even an empty one. Releasing
+            # with a DNS record on is refused first, which the warning above already says.
+            enabling = use_fixedip is True or (use_fixedip is None and fixed_ip is not None) or reserving or dns_after
+            if enabling and not (releasing and dns_after) and await client_manager.lacks_user_record(mac_address):
+                warnings.append(
+                    _NEW_RECORD_WARNING if reserving else _NO_RECORD_NO_FIXED_IP_WARNING,
+                )
+
             return update_preview(
                 resource_type="client",
                 resource_id=mac_address,
@@ -935,7 +960,7 @@ async def set_client_ip_settings(
 @server.tool(
     name="unifi_set_client_fixed_ap",
     auth="local_only",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False),
     description=(
         "Enable or disable a wireless client's fixed access-point association. "
         "Enabling requires the MAC address of an adopted access point. "

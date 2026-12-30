@@ -61,6 +61,11 @@ the table from the V2 API also report origin (Kernel, Static, DHCP, PBR) and rou
 (unicast, blackhole), and name the interface by network ID (resolve it with
 unifi_list_networks) instead of by interface name.
 
+table is null for routes in the main routing table. A route with a table (a number, or
+the ID of the WAN network whose policy table it is) applies only to traffic that
+policy-based routing sends to that table: a default route there is not the gateway's
+default route.
+
 Note: Returns an empty list if the controller exposes no routing table.""",
     annotations=ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=False),
 )
@@ -114,7 +119,7 @@ next-hop IP address (e.g., "192.168.1.1").""",
     permission_category="routes",
     permission_action="create",
     risk="none",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=False),
 )
 async def create_route(
     name: Annotated[str, Field(description="Descriptive name for the static route (e.g., 'Office subnet via VPN')")],
@@ -190,7 +195,7 @@ Can modify name, destination network, next-hop, distance, or enabled status.""",
     permission_category="routes",
     permission_action="update",
     risk="none",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False),
 )
 async def update_route(
     route_id: Annotated[

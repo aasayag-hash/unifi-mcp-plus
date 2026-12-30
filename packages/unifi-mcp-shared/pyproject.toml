@@ -1,6 +1,6 @@
 [project]
 name = "unifi-mcp-shared"
-version = "0.6.59+plus.1"
+version = "0.7.4+plus.1"
 description = "Shared MCP server patterns: permissions, confirmation, lazy loading, config"
 requires-python = ">=3.13"
 dependencies = [

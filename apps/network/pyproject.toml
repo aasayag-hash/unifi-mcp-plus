@@ -1,6 +1,6 @@
 [project]
 name = "unifi-network-mcp"
-version = "0.58.0+plus.1"
+version = "0.64.1+plus.1"
 description = "Unifi Network MCP Server"
 readme = "README.md"
 requires-python = ">=3.13"
@@ -17,7 +17,11 @@ dependencies = [
     # Reporting a write cut off at its hold budget requires Shared 0.6.49.
     # One refusal code and fan-out counts on every surface, console-named log lines, and refusals that never connect require Shared 0.6.58.
     # Resources read from the console their URI names (console_resource) require Shared 0.6.59.
-    "unifi-mcp-shared>=0.6.59,<0.7",
+    # The read, change and disrupt dispatchers require Shared 0.7.0.
+    # Answering the deprecated tool names with more than one console requires Shared 0.7.1.
+    # Keeping the tool list as it was when a tool runs requires Shared 0.7.3.
+    # Refusing tools above UNIFI_MAX_EFFECT requires Shared 0.7.4; an older one ignores the setting.
+    "unifi-mcp-shared>=0.7.4,<0.8",
     # Network managers in unifi-core import aiounifi; the [network] extra
     # declares the compatibility floor for library consumers. This deployable
     # app also pins the auth client exactly so one MCP release always resolves
@@ -64,7 +68,9 @@ dependencies = [
     # count with more pages after it) requires Core 0.4.113.
     # Creating a static DNS record enabled when `enabled` is left out requires Core 0.4.114.
     # Shared 0.6.59 (resources read from the console their URI names) requires Core 0.4.126.
-    "unifi-core[network]>=0.4.126,<0.5",
+    # Saving and comparing firewall snapshots requires Core 0.4.129.
+    # Reading the event log a page at a time requires Core 0.4.142.
+    "unifi-core[network]>=0.4.142,<0.5",
     # unifi-mcp-plus: its Site Manager tools are served from this server too.
     "unifi-sitemanager-mcp",
     "aiounifi==95",
@@ -86,6 +92,12 @@ dependencies = [
     "jsonschema>=4.17.0",
     "typing-extensions>=4.16.0",
 ]
+
+[project.urls]
+Homepage = "https://unifimcp.com/"
+Documentation = "https://github.com/sirkirby/unifi-mcp/tree/main/apps/network"
+Repository = "https://github.com/sirkirby/unifi-mcp"
+Issues = "https://github.com/sirkirby/unifi-mcp/issues"
 
 [project.optional-dependencies]
 # OTLP trace export, enabled by OTEL_EXPORTER_OTLP_ENDPOINT; the container image installs it.

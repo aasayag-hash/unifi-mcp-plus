@@ -355,13 +355,13 @@ POLICY = {"type": "A", "ip": "192.0.2.5"}
 async def test_read_fills_in_the_site_and_reports_more_pages(tools):
     page = {"offset": 0, "totalCount": 3, "data": [{"id": "x"}]}
     tools.console.on("GET", f"{BASE}/v1/sites/{SITE}/dns/policies", (200, page, {}))
-    out = await tools.call("unifi_official_read", operation="listPolicies", params={"limit": 1})
+    out = await tools.call("unifi_official_get", operation="listPolicies", params={"limit": 1})
     assert out["success"] and out["has_more"] and out["next_offset"] == 1
     assert tools.console.requests[-1][1].endswith("?limit=1")
 
 
 async def test_the_read_tool_refuses_a_write(tools):
-    out = await tools.call("unifi_official_read", operation="deletePolicy", params={"policyId": "p"})
+    out = await tools.call("unifi_official_get", operation="deletePolicy", params={"policyId": "p"})
     assert not out["success"] and not tools.console.writes()
 
 
@@ -493,3 +493,12 @@ async def test_site_manager_tools_answer_without_a_key(monkeypatch):
     result = await server.call_tool("sitemanager_list_hosts", {})
     content = getattr(result, "structured_content", None) or json.loads(result.content[0].text)
     assert not content["success"] and "UNIFI_SITEMANAGER_API_KEY" in content["error"]
+
+
+@pytest.mark.parametrize("schemas", [False, True])
+def test_the_index_only_names_run_tools_this_server_has(schemas):
+    from unifi_network_mcp.tool_index import get_tool_index
+
+    index = {tool["name"]: tool.get("run_with") for tool in get_tool_index(include_schemas=schemas)["tools"]}
+    assert index["sitemanager_list_hosts"] == "unifi_read"
+    assert set(index.values()) <= {None, "unifi_read", "unifi_change", "unifi_disrupt"}

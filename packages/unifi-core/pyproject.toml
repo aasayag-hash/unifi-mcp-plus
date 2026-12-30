@@ -1,6 +1,6 @@
 [project]
 name = "unifi-core"
-version = "0.4.126+plus.1"
+version = "0.4.143+plus.1"
 description = "UniFi controller connectivity: auth, detection, retry, exceptions"
 requires-python = ">=3.13"
 dependencies = [

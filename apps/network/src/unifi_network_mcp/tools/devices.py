@@ -31,6 +31,7 @@ from unifi_core.redaction import redact_sensitive_fields
 
 # Import the global FastMCP server instance, config, and managers
 from unifi_network_mcp.runtime import device_manager, server, should_redact_sensitive_fields
+from unifi_network_mcp.utils.arguments import COMMA_SEPARATED
 
 logger = logging.getLogger(__name__)
 
@@ -112,6 +113,7 @@ async def list_devices(
             "Projection applies after include_details and summary; fields absent from a device's shaped response "
             "are omitted. Omit or pass an empty string to keep all fields."
         ),
+        COMMA_SEPARATED,
     ] = None,
 ) -> Dict[str, Any]:
     """Implementation for listing devices."""
@@ -164,6 +166,7 @@ async def get_device_details(
                 "Sections: basic, ports, radios, stats, uplink, lldp, all."
             )
         ),
+        COMMA_SEPARATED,
     ] = "basic,ports",
     summary: Annotated[
         bool,
@@ -298,7 +301,7 @@ async def rename_device(
     permission_category="devices",
     permission_action="create",
     risk="none",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False),
 )
 async def adopt_device(
     mac_address: Annotated[
@@ -693,7 +696,7 @@ async def locate_device(
     permission_category="devices",
     permission_action="update",
     risk="none",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False),
 )
 async def force_provision_device(
     mac_address: Annotated[str, Field(description="MAC address of the device (from unifi_list_devices)")],
@@ -859,7 +862,7 @@ async def list_rogue_aps(
     permission_category="devices",
     permission_action="update",
     risk="none",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False),
 )
 async def trigger_rf_scan(
     ap_mac: Annotated[
@@ -1028,7 +1031,7 @@ async def set_device_led(
     permission_category="devices",
     permission_action="update",
     risk="none",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False),
 )
 async def set_device_outdoor_mode(
     mac_address: Annotated[str, Field(description="MAC address of the access point (from unifi_list_devices)")],
