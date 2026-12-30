@@ -32,6 +32,7 @@ def test_the_manifest_classifies_the_expected_risk_tools():
         "unifi_configure_port_mirror",
         "unifi_delete_network",
         "unifi_delete_port_profile",
+        "unifi_official_write",  # unifi-mcp-plus
         "unifi_set_device_ip_settings",
         "unifi_set_outlet_state",
         "unifi_set_switch_port_profile",

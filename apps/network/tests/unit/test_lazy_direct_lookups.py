@@ -29,6 +29,7 @@ META_TOOLS = {
     "unifi_get_support_bundle",
 }
 DIRECT_TOOLS = {"unifi_get_incident_evidence", "unifi_get_client_details"}
+DIRECT_TOOLS |= {"unifi_official_search", "unifi_official_read", "unifi_api_status"}  # unifi-mcp-plus
 
 
 @pytest.mark.asyncio

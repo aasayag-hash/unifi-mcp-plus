@@ -56,6 +56,7 @@ NETWORK_CATEGORY_MAP = {
     "dynamic_dns": "dynamic_dns",
     "gateway_settings": "gateway_settings",
     "matter": "matter",
+    "official_api": "official_api",
 }
 
 # Backward-compatible alias
@@ -78,7 +79,11 @@ def _manifest_path() -> Path:
 def _build_tool_module_map() -> Dict[str, str]:
     """Build tool-to-module mapping for the network app."""
     manifest = _manifest_path()
-    return build_tool_module_map("unifi_network_mcp.tools", manifest_path=str(manifest))
+    tools = build_tool_module_map("unifi_network_mcp.tools", manifest_path=str(manifest))
+    # unifi-mcp-plus: the Site Manager tools all register through one module here.
+    from unifi_sitemanager_mcp.categories import TOOL_MODULE_MAP as SITEMANAGER_TOOLS
+
+    return tools | dict.fromkeys(SITEMANAGER_TOOLS, "unifi_network_mcp.tools.sitemanager")
 
 
 # Build the tool map at module load time
@@ -89,13 +94,22 @@ TOOL_MODULE_MAP: Dict[str, str] = _build_tool_module_map()
 # readOnlyHint tools can call them without the non-read-only *_execute. The
 # other tools in their modules stay unlisted until loaded.
 # Incident evidence, and the client lookup that ties a camera MAC to its uplink.
-LAZY_DIRECT_TOOLS: tuple[str, ...] = ("unifi_get_incident_evidence", "unifi_get_client_details")
+LAZY_DIRECT_TOOLS: tuple[str, ...] = (
+    "unifi_get_incident_evidence",
+    "unifi_get_client_details",
+    # unifi-mcp-plus: the official API's read tools.
+    "unifi_official_search",
+    "unifi_official_read",
+    "unifi_api_status",
+)
 
 
 @cache
 def policy_gates() -> frozenset[tuple[str, str]]:
     """(permission_category, permission_action) pairs the manifest's tools gate on."""
-    return policy_gates_from_manifest(_manifest_path())
+    # unifi-mcp-plus: unifi_official_write also checks these, by the kind of operation it runs.
+    official = {("official_api", "create"), ("official_api", "delete")}
+    return policy_gates_from_manifest(_manifest_path()) | official
 
 
 def setup_lazy_loading(server, tool_decorator: Callable) -> LazyToolLoader:
@@ -170,6 +184,7 @@ RISK_CLASSES: dict[str, str] = {
     "unifi_force_reconnect_client": "none",
     "unifi_forget_client": "erases_data",
     "unifi_locate_device": "none",
+    "unifi_official_write": "reachability",
     "unifi_power_cycle_port": "none",
     "unifi_reboot_device": "none",
     "unifi_rename_client": "none",

@@ -2032,6 +2032,7 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "unifi-core", extra = ["network"] },
     { name = "unifi-mcp-shared" },
+    { name = "unifi-sitemanager-mcp" },
 ]
 
 [package.optional-dependencies]
@@ -2070,6 +2071,7 @@ requires-dist = [
     { name = "unifi-core", extras = ["network"], editable = "packages/unifi-core" },
     { name = "unifi-mcp-shared", editable = "packages/unifi-mcp-shared" },
     { name = "unifi-mcp-shared", extras = ["otel"], marker = "extra == 'otel'", editable = "packages/unifi-mcp-shared" },
+    { name = "unifi-sitemanager-mcp", editable = "apps/sitemanager" },
 ]
 provides-extras = ["otel"]
 
