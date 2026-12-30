@@ -2,7 +2,7 @@
 """Bring this repository up to date. Run it now and then; review; commit.
 
     uv run python scripts/update.py --check     only report, change nothing
-    uv run python scripts/update.py             update on a new branch
+    uv run python scripts/update.py             update on main
 
 Two sources are followed:
 
@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import datetime
 import hashlib
 import json
 import os
@@ -435,7 +434,7 @@ def main() -> int:
             if not args.check:
                 if run("git", "status", "--porcelain").stdout.strip():
                     raise UpdateError("Commit or stash your changes first.")
-                run("git", "switch", "-c", f"update/{datetime.datetime.now():%Y-%m-%d-%H%M}")
+                run("git", "switch", "main")
             report.append("\n## Ubiquiti's API documents\n")
             report += asyncio.run(update_documents(lock.LOCK_PATH, write=not args.check))
             if not args.api_only:

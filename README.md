@@ -141,7 +141,7 @@ The server never changes itself. It downloads the API document for your console'
 ```bash
 uv sync --all-packages --all-groups --all-extras
 uv run --no-sync python scripts/update.py --check   # what is new?
-uv run --no-sync python scripts/update.py           # apply it on a new branch
+uv run --no-sync python scripts/update.py           # apply it on main
 ```
 
 The script records new API documents, merges the original project's changes, regenerates the tool manifest, runs the tests and prints a report. It never commits or pushes. If there are conflicts, it lists them: resolve them, `git add` the files and run it again with `--finish`.
