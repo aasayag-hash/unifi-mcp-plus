@@ -1,6 +1,6 @@
 [project]
 name = "unifi-sitemanager-mcp"
-dynamic = ["version"]
+version = "0.2.2+plus.1"
 description = "UniFi Site Manager MCP Server"
 readme = "README.md"
 requires-python = ">=3.13"
@@ -41,18 +41,8 @@ unifi-mcp-shared = { workspace = true }
 unifi-core = { workspace = true }
 
 [build-system]
-requires = ["hatchling", "hatch-vcs"]
+requires = ["hatchling"]
 build-backend = "hatchling.build"
-
-[tool.hatch.version]
-source = "vcs"
-raw-options.root = "../.."
-raw-options.tag_regex = "^sitemanager/v(?P<version>\\d+(?:\\.\\d+)*)(?:\\S*)$"
-raw-options.git_describe_command = ["git", "describe", "--dirty", "--tags", "--long", "--match", "sitemanager/v*"]
-raw-options.fallback_version = "0.0.0"
-
-[tool.hatch.build.hooks.vcs]
-version-file = "src/unifi_sitemanager_mcp/_version.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/unifi_sitemanager_mcp"]
